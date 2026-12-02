@@ -1,0 +1,46 @@
+# Official dataset benchmark
+
+## Environment and method
+
+- Dataset: official extracted `ad_data.csv`, 1,043,304,870 bytes (995.0 MiB)
+- Dataset shape: 26,843,544 records and 50 distinct campaigns
+- Runtime: Node.js v22.22.0
+- Host: macOS 14.7.5, Apple arm64
+- Command: `node dist/src/index.js --input data/ad_data.csv --output results`
+- Measurement: one run of the final implementation on 2026-12-02; elapsed time uses `performance.now()`, and peak RSS uses `process.resourceUsage().maxRSS`
+
+The run followed prior dataset scans and therefore may have benefited from the operating system's filesystem cache. Results will vary with hardware, storage, thermal state and cache state.
+
+## Result
+
+```json
+{
+  "inputBytes": 1043304870,
+  "rows": 26843544,
+  "campaigns": 50,
+  "seconds": 17.206,
+  "throughputMiBPerSecond": 57.83,
+  "peakRssMiB": 105,
+  "output": "results"
+}
+```
+
+The input is streamed; only campaign aggregates and bounded parser buffers are retained. Peak RSS includes the Node.js runtime, not just application data.
+
+## Independent output validation
+
+The reports were independently recalculated in a separate streaming pass using Python's standard `csv` reader and `Decimal` arithmetic. That check compared:
+
+- all aggregate totals in every output row;
+- exact pre-rounding CTR and CPA rank order;
+- half-up formatting of spend, CTR and CPA;
+- exclusion rules and the exact ten campaign IDs in each report.
+
+All comparisons passed. SHA-256 checksums:
+
+```text
+c8a50e2870b1bf0386818252a8c54a0bdc109469eb0c7ad791f749bd49cd3052  results/top10_ctr.csv
+0bb724eb8ca9237e188e5eb46b5c63ddf24804c1a353668eaf94c81c86c9cedc  results/top10_cpa.csv
+```
+
+The official input and archive remain under the ignored `data/` directory and must not be committed.

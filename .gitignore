@@ -1,7 +1,8 @@
 node_modules/
 dist/
-coverage/
 data/
 *.zip
 .env
 .DS_Store
+*.cpuprofile
+*.heapprofile
