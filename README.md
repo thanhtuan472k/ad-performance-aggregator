@@ -16,7 +16,7 @@ The application processes advertising data in a single pass, aggregates metrics 
 | Throughput | 57.83 MiB/s |
 | External runtime dependencies | 0 |
 
-Measured in a single run on macOS 14.7.5 (Apple arm64), using Node.js 22.22.0. Both reports were independently verified using a separate streaming calculation in Python. See [benchmark methodology and checksums](docs/BENCHMARK.md).
+Measured in a single run on macOS 14.7.5 (Apple arm64), using Node.js 22.22.0. Both reports were independently verified using a separate streaming calculation in Python. [Reproduce the benchmark](#reproduce-the-benchmark) · [Methodology and checksums](docs/BENCHMARK.md)
 
 ### Generated reports
 
@@ -55,6 +55,30 @@ npm start -- --input data/ad_data.csv --output results/
 ```
 
 The CLI creates the output directory if necessary. This command overwrites the included reports on success; use another output directory to preserve them. Invalid input produces an error on stderr and a nonzero exit status.
+
+### Reproduce the benchmark
+
+After building the project and extracting the official dataset as shown above, run this command in Bash or Zsh from the repository root:
+
+```bash
+set -o pipefail
+node dist/src/index.js \
+  --input data/ad_data.csv \
+  --output results/ \
+  | tee docs/official-benchmark.json
+```
+
+The CLI prints elapsed seconds, peak resident memory (MiB), and throughput (MiB/s). `tee` displays the JSON and saves a copy to `docs/official-benchmark.json`. Use a different `--output` directory in either command if you want to keep the included reports intact.
+
+On macOS, use `/usr/bin/time` for a separate process-level measurement:
+
+```bash
+/usr/bin/time -l node dist/src/index.js \
+  --input data/ad_data.csv \
+  --output results/
+```
+
+Read `real` for wall-clock seconds and `maximum resident set size` for peak RSS in bytes. The wall-clock measurement includes Node.js startup. Hardware, system load, and filesystem cache affect both timings. For a repeatable comparison, run the same command three times under comparable conditions and report the median of the same timing field.
 
 ## Solution design
 

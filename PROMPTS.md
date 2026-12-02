@@ -6,7 +6,7 @@ This log contains the original prompts available for FV-SEC001. The headings are
 |---|---|---|
 | Exploration | ChatGPT 01–05 | Understand the challenge, plan the work, and consider documentation and dependencies |
 | Stack and implementation | ChatGPT 06–08 | Consider Go and Node.js, then request the TypeScript CLI and its documentation |
-| Verification and handoff | Codex 01–03 | Review the code, benchmark the official dataset, verify the reports, and improve the reviewer documentation |
+| Verification and handoff | Codex 01–04 | Review the code, benchmark the official dataset, verify the reports, and improve the reviewer documentation |
 
 For measured results and output verification, see the [benchmark notes](docs/BENCHMARK.md).
 
@@ -161,6 +161,41 @@ Update README.md and PROMPT.md to smart more please, for the first reviewer can 
 ```text
 Wrilte clean README file for reviewer easy understand, have how to setup and run this project, summary source code strucutre, and you can advise anything for better for me please
 ```
+
+### Codex — 04 · Benchmark reproduction instructions
+
+````text
+### Reproduce the benchmark
+
+After installing dependencies, building the project, and extracting the official dataset into `data/ad_data.csv` (see Quick start), run from the repository root:
+```bash
+node dist/src/index.js \
+  --input data/ad_data.csv \
+  --output results/ \
+  | tee docs/official-benchmark.json
+
+```
+
+This runs the CLI directly, displays its JSON processing statistics (including execution time, peak RSS and throughput), and saves them to `docs/official-benchmark.json`. It regenerates the official reports; use a different output directory to preserve existing reports. Actual measurements depend on hardware, runtime and system load.
+
+
+
+For an independent measurement on macOS, use:
+```bash
+/usr/bin/time -l node dist/src/index.js \
+  --input data/ad_data.csv \
+  --output results/
+
+```
+
+The `real` field reports wall-clock time, and `maximum resident set size` reports peak RSS in bytes on macOS. For repeated measurements, run the same command three times under comparable conditions and report the median execution time.
+
+
+
+
+
+I want to ad benchmark into README file, try to update it and easy README file to reviewer understand
+````
 
 ## Editorial prompt examples
 

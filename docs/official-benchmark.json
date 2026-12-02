@@ -1,0 +1,9 @@
+{
+  "inputBytes": 1043304870,
+  "rows": 26843544,
+  "campaigns": 50,
+  "seconds": 15.858,
+  "throughputMiBPerSecond": 62.74,
+  "peakRssMiB": 110.7,
+  "output": "/Users/tuanngo/Desktop/Workspace/ad-performance-aggregator/results"
+}
