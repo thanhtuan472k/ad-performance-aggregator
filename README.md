@@ -1,109 +1,126 @@
 # Ad Performance Aggregator
 
-A TypeScript CLI for the [Flinters Vietnam Software Engineer Challenge (FV-SEC001)](https://github.com/flinters-vietnam/recruitment/tree/main/fv-sec-001-software-engineer-challenge). It processes advertising CSV records in one pass and writes the ten campaigns with the highest click-through rate (CTR) and lowest cost per acquisition (CPA).
+A memory-efficient Node.js and TypeScript CLI built for the [Flinters Vietnam Software Engineer Challenge (FV-SEC001)](https://github.com/flinters-vietnam/recruitment/tree/main/fv-sec-001-software-engineer-challenge).
+
+The application processes advertising data in a single pass, aggregates metrics by campaign, and generates two ranked CSV reports without loading the entire dataset into memory.
+
+## Results at a glance
+
+| Metric | Official dataset benchmark |
+|---|---:|
+| Input size | 1,043,304,870 bytes (995.0 MiB) |
+| Records processed | 26,843,544 |
+| Unique campaigns | 50 |
+| Processing time | **17.206 s** |
+| Peak RSS | **105.00 MiB** |
+| Throughput | 57.83 MiB/s |
+| External runtime dependencies | 0 |
+
+Measured in a single run on macOS 14.7.5 (Apple arm64), using Node.js 22.22.0. Both reports were independently verified using a separate streaming calculation in Python. See [benchmark methodology and checksums](docs/BENCHMARK.md).
+
+### Generated reports
+
+| Report | Ranking |
+|---|---|
+| [top10_ctr.csv](results/top10_ctr.csv) | Highest click-through rate (CTR) |
+| [top10_cpa.csv](results/top10_cpa.csv) | Lowest cost per acquisition (CPA) |
 
 ## Quick start
 
-Requirements: Node.js 22.16+ and npm. From the repository root:
+**Requirements:** Node.js 22.16 or later, npm, and a POSIX-compatible shell for the sample verification commands.
+
+From the repository root:
 
 ```bash
 npm ci
 npm run build
-npm test
 ```
 
-Download `ad_data.csv.zip` from the official challenge repository, extract it, and place `ad_data.csv` in the local `data/` directory. The input dataset is intentionally excluded from Git.
+Run the bundled sample and compare both reports with the expected results:
 
 ```bash
-node dist/src/index.js --input data/ad_data.csv --output results/
+sample_output="$(mktemp -d)"
+npm start -- --input testdata/sample.csv --output "$sample_output"
+diff -r testdata/expected "$sample_output"
 ```
 
-Alternatively: `npm start -- --input data/ad_data.csv --output results/`.
+If `diff` produces no output and exits successfully, both reports match the expected files. The CLI prints processing statistics as JSON.
 
-The CLI creates the output directory if needed, writes both CSV reports, and prints JSON processing statistics to stdout. Errors are reported on stderr with a non-zero exit status. Use `--help` for CLI usage.
+### Run the official dataset
 
-### Try the small example first
+Download `ad_data.csv.zip` from the [challenge repository](https://github.com/flinters-vietnam/recruitment/tree/main/fv-sec-001-software-engineer-challenge) and extract `ad_data.csv` into `data/` (ignored by Git).
 
 ```bash
-node dist/src/index.js --input testdata/sample.csv --output /tmp/ad-sample-results
+npm start -- --input data/ad_data.csv --output results/
 ```
 
-Expected sample outputs are in `testdata/expected/`. These are not the official dataset outputs.
+The CLI creates the output directory if necessary. This command overwrites the included reports on success; use another output directory to preserve them. Invalid input produces an error on stderr and a nonzero exit status.
 
-## Input and output
-
-Input header: `campaign_id,date,impressions,clicks,spend,conversions`.
-
-Both output files (`top10_ctr.csv` and `top10_cpa.csv`) have this header:
-
-```csv
-campaign_id,total_impressions,total_clicks,total_spend,total_conversions,CTR,CPA
-```
-
-- CTR = total clicks / total impressions; highest first, formatted to four decimal places.
-- CPA = total spend / total conversions; lowest first, formatted to two decimal places.
-- Total spend uses two decimal places. Ranking uses exact ratios before rounding.
-- Zero conversions produce an empty CPA field and exclude the campaign from the CPA ranking. Zero impressions are handled analogously for CTR (an engineering assumption).
-- Equal ratios are ordered by campaign ID using JavaScript string ordering. If fewer than ten campaigns qualify, all qualifying campaigns are returned.
-
-## Design and implementation
+## Solution design
 
 ```mermaid
-flowchart TD
-    A[CSV input] --> B[Bounded chunk reader and CSV parser]
-    B --> C[Validation and Map aggregation]
-    C --> D[Exact ratios and deterministic ranking]
-    D --> E[top10_ctr.csv]
-    D --> F[top10_cpa.csv]
+flowchart LR
+    A[Input CSV] --> B[Streaming parser]
+    B --> C[Campaign totals: Map]
+    C --> D[Exact metrics and ranking]
+    D --> E[Top 10 CTR]
+    D --> F[Top 10 CPA]
 ```
 
-A single streaming pass avoids loading the input file into memory. A Map stores only campaign-level totals. Integer counters are validated against the safe integer range; spend is accumulated using scaled BigInt values. Exact ratio comparisons avoid floating-point ranking errors. Rounding happens only when serializing the final reports. Full sorting is intentionally simpler than a heap for ordinary campaign cardinality.
+The pipeline reads records incrementally, validates each record, and retains only aggregated campaign totals. After the input is consumed, it calculates rankings and writes the two reports.
 
-Expected complexity: O(N + K log K) time and O(K + B) space, where N is the number of rows, K is the distinct campaign count, and B is bounded input buffering. This assumes normal bounded-width records and numeric values. For unusually high campaign cardinality, partitioned aggregation or external storage may be required.
+| Decision | Rationale |
+|---|---|
+| Single-pass streaming | Avoids loading the entire CSV into memory and minimizes file reads. |
+| Hash Map aggregation | Keeps one set of totals per campaign instead of storing individual records. |
+| Scaled `bigint` arithmetic | Preserves exact decimal spend totals and avoids floating-point accumulation errors. |
+| Exact ratio comparison | Ranks campaigns before rounding, preserving ordering for close values. |
+| Deterministic sorting | Resolves exact ties by campaign ID for reproducible reports. |
+| Minimal dependencies | Uses Node.js built-ins and a local CSV parser; TypeScript and Node.js type definitions are build-time dependencies only. |
 
-## Libraries used
+**Complexity:** O(N + K log K) time and O(K) retained aggregation state, plus streaming/parser buffers, where N is the number of records and K is the number of unique campaigns. Memory usage therefore depends on campaign cardinality and parser buffering, not simply input file size. Complexity assumes bounded numeric and record sizes.
 
-No third-party runtime dependencies. Node.js built-ins provide file streaming, CLI argument parsing, CSV output, timing and process resource metrics. CSV parsing is implemented locally, with a fast path for unquoted rows and support for quoted fields, escaped quotes and LF/CRLF records. TypeScript and Node.js type definitions are development dependencies. Tests use the native `node:test` runner.
+See [architecture notes](docs/ARCHITECTURE.md) for parser behavior, design trade-offs, and limitations.
 
-## Validation and tests
+## Business rules
+
+Metrics are computed from campaign totals, not averages of individual row ratios.
+
+- **CTR:** total clicks / total impressions; ranked descending.
+- **CPA:** total spend / total conversions; ranked ascending.
+- Each report contains up to ten eligible campaigns. Exact ties are resolved by campaign ID.
+- Spend and CPA are formatted to two decimal places; CTR to four decimal places. Ranking uses unrounded values.
+- Campaigns with zero conversions are excluded from the CPA ranking and have a blank CPA in the CTR report.
+- Zero impressions are handled analogously for CTR. This is an explicit assumption for a case left unspecified by the challenge.
+
+## Testing and validation
 
 ```bash
 npm run typecheck
 npm test
 ```
 
-Tests cover aggregation, exact decimals, ranking, ties, zero denominators, top-ten limits, malformed and empty records, chunk boundaries, quoted CSV, CLI arguments and exact sample reports. Malformed data fails fast instead of silently biasing analytics. The header must match the documented field order. Date validation checks the specified format, not calendar validity. See [architecture](docs/ARCHITECTURE.md) for additional assumptions and trade-offs.
+The test command builds the project and runs the native Node.js test suite. Coverage includes campaign aggregation, ranking, zero denominators, malformed CSV, stream chunk boundaries, and end-to-end report generation.
 
-## Performance
+The bundled sample provides reproducible expected outputs. The official reports were also checked against an independent Python streaming calculation, as described in the [benchmark notes](docs/BENCHMARK.md).
 
-Measured in one run of the final implementation against the official dataset, using Node.js v22.22.0 on macOS 14.7.5 (Apple arm64):
+## Project structure
 
-| Metric | Observed result |
-|---|---:|
-| Input size | 1,043,304,870 bytes (995.0 MiB) |
-| Records | 26,843,544 |
-| Distinct campaigns | 50 |
-| Processing time | 17.206 s |
-| Peak RSS | 105.00 MiB |
-| Throughput | 57.83 MiB/s |
-
-The generated official reports are in `results/` and were independently checked using Python's standard CSV reader and `Decimal` arithmetic. See [benchmark methodology and validation](docs/BENCHMARK.md) for environment details, checksums, reproducibility and limitations.
-
-The local parser is retained: the measured throughput and bounded memory meet the challenge, and its narrow CSV behavior is covered by integration tests. A maintained parser would reduce ownership of CSV edge cases, but adding a runtime dependency without an observed failure or measured bottleneck is not justified for this fixed schema. See the architecture notes for the exact supported scope.
-
-## Repository layout
-
-```text
-src/                  CLI, CSV I/O, aggregation and ranking
-tests/               Unit and integration tests
-testdata/            Small sample and expected reports
-scripts/             Reproducible synthetic dataset generator
-docs/                Architecture and benchmark notes
-results/             Verified official output reports
-AGENTS.md            Coding-agent guidelines
-PROMPTS.md           Verbatim AI prompts
-```
+| Path | Responsibility |
+|---|---|
+| [`src/index.ts`](src/index.ts) | CLI arguments, orchestration, timing and memory reporting |
+| [`src/csv.ts`](src/csv.ts) | Streaming CSV parsing, header validation and report writing |
+| [`src/aggregator.ts`](src/aggregator.ts) | Row validation and campaign aggregation |
+| [`src/ranking.ts`](src/ranking.ts) | Exact ratio comparison, top-ten selection and output formatting |
+| [`tests/`](tests/) | Unit and CLI integration tests |
+| [`testdata/`](testdata/) | Sample input and expected reports |
+| [`results/`](results/) | Reports generated from the official dataset |
 
 ## AI-assisted development
 
-ChatGPT and Codex were used during development and review. Available prompts are recorded verbatim in [PROMPTS.md](PROMPTS.md). [AGENTS.md](AGENTS.md) defines development constraints; it is not prompt history.
+ChatGPT and Codex were used during development. Available original prompts are recorded in [PROMPTS.md](PROMPTS.md). The project guidelines are documented in [AGENTS.md](AGENTS.md).
+
+## Further reading
+
+- [Architecture and technical trade-offs](docs/ARCHITECTURE.md)
+- [Benchmark methodology and verification](docs/BENCHMARK.md)

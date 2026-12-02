@@ -1,27 +1,173 @@
-AI-Assisted Development — PROMPTS
-Workflow overview
-This document records the available original prompts submitted to ChatGPT during the Flinters Vietnam Software Engineer Challenge (FV-SEC001). The prompts are preserved in their original language and wording, including typos and formatting. The English headings and workflow notes are editorial context, not historical prompts.
+# AI-assisted development
 
-The development conversation progressed from understanding the problem to evaluating implementation alternatives and requesting a complete solution. AI was used as a technical discussion partner and implementation assistant, rather than treating the first suggested approach as the only option.
-Stage	Prompt references	Purpose
-Requirements and planning	01–02	Understand the challenge and establish an implementation sequence.
-Documentation and architecture	03	Consider reviewer-facing documentation and technical design before implementation.
-AI workflow	04	Identify ChatGPT and Codex as the chosen tools.
-Dependency evaluation	05	Clarify whether external libraries are appropriate for a CLI.
-Technology trade-offs	06–07	Compare Go and Node.js for performance, memory usage, and implementation suitability.
-Implementation	08	Select Node.js and TypeScript and request the implementation and supporting documentation.
-Submission transparency	09	Improve how the AI-assisted workflow is communicated to the reviewer.
+This log contains the original prompts available for FV-SEC001. The headings are English summaries for reviewers. Each prompt block preserves the original language, wording, and formatting.
+
+| Stage | Prompts | Focus |
+|---|---|---|
+| Exploration | ChatGPT 01–05 | Understand the challenge, plan the work, and consider documentation and dependencies |
+| Stack and implementation | ChatGPT 06–08 | Consider Go and Node.js, then request the TypeScript CLI and its documentation |
+| Verification and handoff | Codex 01–03 | Review the code, benchmark the official dataset, verify the reports, and improve the reviewer documentation |
+
+For measured results and output verification, see the [benchmark notes](docs/BENCHMARK.md).
+
+## Original ChatGPT prompts
+
+### ChatGPT — 01 · Challenge requirements
+
+```text
+Đây là guide option 1 của hộ nè, hãy phân tích nó cho tôi
+```
+
+### ChatGPT — 02 · Next steps
+
+```text
+vậy giờ tôi làm gì trước
+```
+
+### ChatGPT — 03 · Architecture and documentation
+
+```text
+Có cần tài liệu, architecture hay ghi file readme như nào ko nhỉ
+```
+
+### ChatGPT — 04 · AI tools
+
+```text
+Tôi dùng chatgpt và codex cho project exam này
+```
+
+### ChatGPT — 05 · CLI dependencies
+
+```text
+bài này là CLI thì tôi có được dùng thư viện ko nhỉ
+```
+
+### ChatGPT — 06 · Go performance
+
+```text
+nếu tôi viết bằng golang với project này thì có tối ưu hiệu năng hơn ko nhỉ
+```
+
+### ChatGPT — 07 · Keeping Node.js
+
+```text
+vậy nếu vẫn tiếp tục nodejs thì sao
+```
+
+### ChatGPT — 08 · Implementation and documentation
+
+```text
+Tôi chọn nodejs và typescript, hãy làm từ A to z cho tôi về project này, viết file README.md cho reviewer, AGENTS.md, **`PROMPTS.md`, coding implement&#x20;**
+
+## 🤖 AI Coding Assistants
+
+**We encourage you to use AI coding assistants** such as GitHub Copilot, Claude (Cursor AI, Cline), ChatGPT, or any other AI tools you prefer!
+
+### **If you use AI coding assistants:**
+
+Please include a **`PROMPTS.md`** file in the root of your repository. This helps us understand:
+
+- How you break down problems
+- Your communication with AI tools
+- Your problem-solving approach
+
+**Requirements for `PROMPTS.md`:**
+
+- Must be a file named exactly `PROMPTS.md` (no other format accepted)
+- Paste your prompts **as-is** — raw, unedited, exactly as you typed them
+- Do **not** clean up, polish, or rewrite your prompts before submitting
+
+This is **not mandatory** but **highly valued** as it demonstrates your ability to effectively leverage modern development tools.
+```
+
+## Original Codex prompts
+
+### Codex — 01 · Submission review and verification
+
+```text
+Act as a Senior Software Engineer reviewing an existing technical coding challenge submission.
 
 
-Technical decisions discussed
-- Language selection: Go was considered as a performance-oriented alternative before Node.js and TypeScript were selected.
-- Architecture: A small, modular CLI was preferred over unnecessary application frameworks and enterprise abstractions.
-- Large-file processing: Single-pass streaming and per-campaign aggregation were discussed as alternatives to loading the entire CSV into memory.
-- Correctness and performance: Automated testing, numerical precision, deterministic ranking, and measured benchmarking were identified as important validation steps.
-- Documentation: README.md, AGENTS.md, architecture notes, and benchmark documentation were requested or discussed to make the solution easier to review and reproduce.
-These notes summarize the discussion and proposed engineering approach. They do not constitute additional user prompts or claim that the candidate personally implemented or independently verified every AI-generated change. See the repository's tests and benchmark documentation for recorded execution results.
-Original ChatGPT prompts
-## Refined ChatGPT Prompts
+
+Project: Flinters Vietnam Software Engineer Challenge (FV-SEC001).
+
+
+
+Official requirements:\
+[https://github.com/flinters-vietnam/recruitment/tree/main/fv-sec-001-software-engineer-challenge](https://github.com/flinters-vietnam/recruitment/tree/main/fv-sec-001-software-engineer-challenge)
+
+
+
+The project is implemented using Node.js and TypeScript.
+
+
+
+Read AGENTS.md, README.md, PROMPTS.md, the architecture documentation, and the entire source code before making changes.
+
+## Review objectives
+
+1. Verify the implementation against every official challenge requirement.
+2. Inspect the actual input dataset using memory-efficient techniques.
+3. Review the streaming CSV parser for correctness, malformed input, chunk boundaries, quoting, and memory behavior.
+4. Verify campaign aggregation, CTR, CPA, numerical precision, rounding, and ranking.
+5. Identify potential bugs, redundant code, unnecessary abstractions, and performance bottlenecks.
+6. Evaluate whether the custom CSV parser should be retained or replaced with a maintained streaming parser based on correctness, maintainability, and measured performance.
+7. Install the required development dependencies and generate package-lock.json.
+8. Run strict TypeScript type checking, build validation, and all automated tests.
+9. Run the application against the official 1 GB dataset.
+10. Independently verify the generated top10_ctr.csv and top10_cpa.csv.
+11. Measure processing time, peak RSS memory, and throughput.
+12. Perform targeted optimization only if supported by benchmark results.
+13. Update README.md and docs/BENCHMARK.md with actual results.
+14. Preserve the existing original prompts and append this exact prompt verbatim to PROMPTS.md under a Codex section.
+
+## Engineering constraints
+
+- Prioritize correctness, simplicity, and maintainability.
+- Do not rewrite the entire project unnecessarily.
+- Do not introduce redundant files, dependencies, interfaces, or design patterns.
+- Do not load the entire dataset into memory.
+- Do not change official output filenames or column names.
+- Do not fabricate benchmark measurements.
+- Do not silently discard malformed records.
+- Do not modify historical AI prompts.
+- Do not commit the large input dataset.
+- Do not automatically commit, push, or submit the project.
+
+## Deliverables
+
+Provide a concise review report containing:
+
+- Requirements compliance.
+- Identified issues and their severity.
+- Changes implemented.
+- Test results.
+- Official dataset benchmark results.
+- Output validation results.
+- Remaining limitations and trade-offs.
+- Final submission readiness.
+
+Only make changes that provide measurable or clearly justified improvements.
+```
+
+### Codex — 02 · Reviewer documentation
+
+```text
+Update README.md and PROMPT.md to smart more please, for the first reviewer can easy to understand
+```
+
+### Codex — 03 · Setup, usage, and source structure
+
+```text
+Wrilte clean README file for reviewer easy understand, have how to setup and run this project, summary source code strucutre, and you can advise anything for better for me please
+```
+
+## Editorial prompt examples
+
+The earlier version of this file included the following refined examples. Their use as submitted prompts is unverified.
+
+<details>
+<summary>Show the refined examples</summary>
 
 ### ChatGPT — 01: Requirement Analysis
 
@@ -159,4 +305,6 @@ Clearly distinguish actual AI interactions from proposed future prompts.
 Preserve historical prompts verbatim and avoid fabricating development activities or validation results.
 
 Highlight how AI-assisted recommendations are evaluated against technical requirements, engineering trade-offs, and independently verified results.
-``` 
+```
+
+</details>
