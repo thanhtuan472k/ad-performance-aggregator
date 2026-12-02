@@ -2,7 +2,7 @@
 
 A memory-efficient Node.js and TypeScript CLI built for the [Flinters Vietnam Software Engineer Challenge (FV-SEC001)](https://github.com/flinters-vietnam/recruitment/tree/main/fv-sec-001-software-engineer-challenge).
 
-The application processes advertising data in a single pass, aggregates metrics by campaign, and generates two ranked CSV reports without loading the entire dataset into memory.
+The application processes advertising data in a single pass, aggregates metrics by campaign, and generates two ranked CSV reports without loading the entire dataset into memory. [Run with Docker](#run-with-docker) to use the CLI without installing Node.js locally.
 
 ## Results at a glance
 
@@ -79,6 +79,52 @@ On macOS, use `/usr/bin/time` for a separate process-level measurement:
 ```
 
 Read `real` for wall-clock seconds and `maximum resident set size` for peak RSS in bytes. The wall-clock measurement includes Node.js startup. Hardware, system load, and filesystem cache affect both timings. For a repeatable comparison, run the same command three times under comparable conditions and report the median of the same timing field.
+
+## Run with Docker
+
+Use Docker Desktop on macOS or Docker Engine with the Compose v2 plugin on Linux. Start Docker and run the commands from the repository root as a regular user.
+
+### Build and try the sample
+
+```bash
+docker build -t ad-performance-aggregator:local .
+mkdir -p docker-results/sample
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  --mount "type=bind,src=$PWD/testdata,dst=/input,readonly" \
+  --mount "type=bind,src=$PWD/docker-results/sample,dst=/output" \
+  ad-performance-aggregator:local --input /input/sample.csv --output /output
+diff -r testdata/expected docker-results/sample
+```
+
+### Run the official dataset with Compose
+
+Extract the official archive into `data/ad_data.csv` as shown in the quick start. Compose mounts `data/` read-only and writes reports to `docker-results/`.
+
+```bash
+mkdir -p docker-results
+export ADS_UID="$(id -u)" ADS_GID="$(id -g)"
+docker compose build
+docker compose run --rm -T aggregator
+```
+
+To use a different host directory, set `ADS_INPUT_DIR` or `ADS_OUTPUT_DIR` to an existing directory. Arguments after `aggregator` replace the defaults. For example, `docker compose run --rm -T aggregator --help` prints usage. Docker uses the native architecture by default. The output mount must be writable by the selected user, and the input must be readable by that user.
+
+### Reproduce the Docker benchmark
+
+After building, run these commands in Bash or Zsh to save the CLI statistics separately from the native benchmark:
+
+```bash
+mkdir -p docker-results/benchmark
+export ADS_UID="$(id -u)" ADS_GID="$(id -g)"
+set -o pipefail
+ADS_OUTPUT_DIR=./docker-results/benchmark docker compose run --rm -T aggregator \
+  | tee docker-results/docker-benchmark.json
+docker image inspect ad-performance-aggregator:local --format '{{.Os}}/{{.Architecture}} {{.Size}} bytes'
+```
+
+Run the Compose command three times under comparable conditions and report the median CLI time. The JSON reports peak RSS for the Node.js process. Docker Desktop's VM and bind mounts can affect timings, so compare Docker and native results as separate runs. [Docker benchmark results](docs/BENCHMARK.md#docker-benchmark)
+
+The multi-stage build pins a multi-architecture Node.js Alpine image by digest. The runtime image contains Node.js and the compiled CLI, with no application dependencies or datasets. It defaults to a non-root user. The commands above use the host UID and GID so report files on Linux are writable by the reviewer.
 
 ## Solution design
 

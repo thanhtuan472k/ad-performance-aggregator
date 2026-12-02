@@ -1,0 +1,10 @@
+# Allow only the files needed by the TypeScript build.
+**
+!Dockerfile
+!package.json
+!package-lock.json
+!tsconfig.json
+!src/
+!src/*.ts
+!tests/
+!tests/*.ts

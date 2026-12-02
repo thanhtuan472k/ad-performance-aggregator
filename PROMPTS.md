@@ -6,7 +6,7 @@ This log contains the original prompts available for FV-SEC001. The headings are
 |---|---|---|
 | Exploration | ChatGPT 01–05 | Understand the challenge, plan the work, and consider documentation and dependencies |
 | Stack and implementation | ChatGPT 06–08 | Consider Go and Node.js, then request the TypeScript CLI and its documentation |
-| Verification and handoff | Codex 01–04 | Review the code, benchmark the official dataset, verify the reports, and improve the reviewer documentation |
+| Verification and handoff | Codex 01–06 | Review the code, benchmark the official dataset, verify the reports, and package the CLI for reviewers |
 
 For measured results and output verification, see the [benchmark notes](docs/BENCHMARK.md).
 
@@ -343,3 +343,148 @@ Highlight how AI-assisted recommendations are evaluated against technical requir
 ```
 
 </details>
+
+## Codex — 05 · Independent submission review
+
+```text
+Act as an independent Principal Software Engineer reviewing a technical hiring challenge submission.
+
+
+
+Do not assume that the existing implementation is correct simply because all current tests pass.
+
+
+
+Review the official challenge requirements, source code, tests, documentation, and benchmark results.
+
+
+
+Focus on:
+
+- Functional correctness and requirements compliance.
+- Hidden edge cases and incorrect assumptions.
+- CSV parser correctness and stream chunk boundaries.
+- Backpressure and memory management.
+- Numerical precision and integer overflow risks.
+- Deterministic CTR and CPA ranking.
+- Error propagation and resource cleanup.
+- Test quality and missing behavioral coverage.
+- Scalability limitations.
+- Unnecessary complexity and redundant code.
+- Benchmark accuracy and reproducibility.
+- Security and dependency risks.
+
+Classify findings as Critical, High, Medium, or Low.
+
+
+
+For each finding, provide:
+
+1. File and line reference.
+2. Supporting evidence.
+3. Technical impact.
+4. Recommended correction.
+5. Suggested regression test.
+
+Distinguish confirmed defects from theoretical concerns.
+
+
+
+Do not modify the source code during this review.
+
+
+
+Provide a prioritized review report and identify any submission blockers.
+
+
+
+Append this exact prompt verbatim to PROMPTS.md.
+```
+
+## Codex — 06 · Docker containerization
+
+```text
+Act as a Senior Software Engineer with expertise in Docker, Node.js, and reproducible build environments.
+
+
+
+Containerize the existing Ad Performance Aggregator CLI without modifying its core business logic.
+
+## Objectives
+
+- Provide a consistent and reproducible execution environment.
+- Allow reviewers to run the application without installing Node.js locally.
+- Keep the Docker image lightweight, secure, and maintainable.
+- Simplify execution and performance benchmarking.
+
+## Implementation requirements
+
+### Dockerfile
+
+- Inspect the existing package.json, package-lock.json, tsconfig.json, build scripts, and compiled output structure before implementation.
+- Use a multi-stage Docker build.
+- Pin a compatible Node.js base image version.
+- Install dependencies using npm ci.
+- Compile TypeScript during the build stage.
+- Exclude development dependencies from the runtime image.
+- Run the application as a non-root user.
+- Configure ENTRYPOINT and CMD to support CLI argument overrides.
+- Ensure compatibility with Apple Silicon and Linux environments.
+
+### Docker Compose
+
+- Create a minimal compose.yaml.
+- Configure a single CLI service.
+- Mount the input dataset directory as read-only.
+- Mount the output directory as writable.
+- Support custom CLI arguments.
+- Ensure the container exits after processing.
+- Do not introduce unnecessary services, networks, ports, or restart policies.
+
+### Docker Ignore
+
+- Exclude the large input dataset.
+- Exclude generated output files and development artifacts.
+- Exclude Git metadata, credentials, and unnecessary files.
+- Minimize the Docker build context.
+
+### Validation
+
+- Build the Docker image.
+- Run the CLI against the bundled sample dataset.
+- Compare generated reports with the expected sample reports.
+- Run the official dataset if available.
+- Verify file permissions, argument handling, exit codes, and output generation.
+- Measure the final Docker image size.
+- Record Docker benchmark results separately from native execution benchmarks.
+
+### Documentation
+
+Update README.md with concise instructions for:
+
+- Docker prerequisites.
+- Building the image.
+- Running with Docker.
+- Running with Docker Compose.
+- Running the official dataset.
+- Reproducing Docker benchmark results.
+
+Explain the containerization decisions and relevant trade-offs without duplicating existing architecture documentation.
+
+## Engineering constraints
+
+- Follow AGENTS.md.
+- Keep the solution minimalist.
+- Do not modify working business logic unnecessarily.
+- Do not introduce additional runtime dependencies.
+- Do not include the 1 GB dataset in the Docker image.
+- Do not claim Docker validation has passed unless the commands were actually executed.
+- Do not fabricate image sizes or benchmark results.
+- Do not automatically commit or push changes.
+
+Append this exact prompt verbatim to PROMPTS.md.
+
+
+
+Provide a summary of changes, validation results, Docker image size, and any remaining limitations.
+```

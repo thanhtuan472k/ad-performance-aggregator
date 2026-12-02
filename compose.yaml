@@ -1,0 +1,19 @@
+services:
+  aggregator:
+    image: ad-performance-aggregator:local
+    build: .
+    user: "${ADS_UID:-1000}:${ADS_GID:-1000}"
+    network_mode: none
+    command: ["--input", "/input/ad_data.csv", "--output", "/output"]
+    volumes:
+      - type: bind
+        source: ${ADS_INPUT_DIR:-./data}
+        target: /input
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${ADS_OUTPUT_DIR:-./docker-results}
+        target: /output
+        bind:
+          create_host_path: false

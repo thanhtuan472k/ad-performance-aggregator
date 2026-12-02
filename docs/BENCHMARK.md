@@ -44,3 +44,21 @@ c8a50e2870b1bf0386818252a8c54a0bdc109469eb0c7ad791f749bd49cd3052  results/top10_
 ```
 
 The official input and archive remain under the ignored `data/` directory and must not be committed.
+
+## Docker benchmark
+
+Measured on 2026-12-02 with Docker Engine 28.0.4 and Compose v2.34.0 on macOS 14.7.5 (Apple arm64). The Linux ARM64 VM reported 8 CPUs and about 3.83 GiB of RAM. The image used Node.js 22.23.5 on Alpine 3.24.
+
+Three consecutive Compose runs read the same official 1,043,304,870-byte CSV through a read-only bind mount and wrote to separate, initially empty directories. Each processed 26,843,544 records across 50 campaigns. Both CSVs matched the checked-in reports byte for byte in every run.
+
+| Run | CLI elapsed time | Node.js peak RSS | Throughput |
+|---|---:|---:|---:|
+| 1 | 24.452 s | 114.53 MiB | 40.69 MiB/s |
+| 2 (median time) | **23.100 s** | 114.93 MiB | 43.07 MiB/s |
+| 3 | 22.988 s | 115.02 MiB | 43.28 MiB/s |
+
+The Linux ARM64 image was **163,760,128 bytes** (156.17 MiB) according to `docker image inspect`. This is Docker's reported image size. Elapsed time comes from the CLI and excludes container startup. Peak RSS measures the Node.js process. The runs used normal filesystem caching and do not measure the entire Docker VM's memory footprint.
+
+The Linux AMD64 image was **168,256,251 bytes** (160.46 MiB). It reproduced the sample reports under emulation on Apple Silicon. The full dataset timings above apply to the native ARM64 image.
+
+See [Reproduce the Docker benchmark](../README.md#reproduce-the-docker-benchmark) for the commands.
